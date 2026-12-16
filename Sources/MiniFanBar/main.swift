@@ -380,6 +380,7 @@ struct PopoverView: View {
                 .buttonStyle(.glass)
                 .tint(.red)
                 .controlSize(.large)
+                .disabled(!st.online)
 
                 Button {
                     NSApp.terminate(nil)
@@ -580,7 +581,7 @@ struct MiniFanBarApp: App {
             HStack(spacing: 3) {
                 Image(systemName: menuBarSymbol(for: health))
                     .symbolRenderingMode(.hierarchical)
-                Text(poller.status.pkgC.map { "\($0)°" } ?? "—")
+                Text(poller.status.online ? (poller.status.pkgC.map { "\($0)°" } ?? "—") : "—")
                     .monospacedDigit()
             }
             .foregroundStyle(menuBarTint(for: health))
