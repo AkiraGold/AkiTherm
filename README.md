@@ -1,8 +1,12 @@
-# MiniFanBar
+# AkiMacCheck
 
 Native macOS menu-bar app for the Mac Mini’s fan health. Lives next to Now Playing: fan icon + package temperature — orange when something needs attention, grey when the Mini is unreachable.
 
 Click for a popover with actual/commanded RPM, package temp, controller mode, `fanctl` service state, and recent journal warnings. **Clear warnings** only updates an ack timestamp on the Mini so older lines stop showing; the journal itself is kept. The app is an SSH client only — no agent is installed on the Mini.
+
+![Menu bar](docs/screenshots/menubar.png)
+
+![Popover](docs/screenshots/popover.png)
 
 ## What it does
 
@@ -21,7 +25,7 @@ Click for a popover with actual/commanded RPM, package temp, controller mode, `f
 
 ## Setup
 
-### Client Mac (where MiniFanBar runs)
+### Client Mac (where AkiMacCheck runs)
 
 Needs Swift 5.9+ (Command Line Tools are enough; Xcode optional) and SSH key auth to the Mini.
 
@@ -35,7 +39,7 @@ Host macmini
 
 ```bash
 Scripts/build-app.sh
-open ~/Applications/MiniFanBar.app
+open ~/Applications/AkiMacCheck.app
 ```
 
 ### Mini (what must already be there)
@@ -55,13 +59,14 @@ Nothing from this repo is installed on the Mini. It expects:
 
 ```bash
 Scripts/build-app.sh
-open ~/Applications/MiniFanBar.app
+open ~/Applications/AkiMacCheck.app
 ```
 
 ## Layout
 
 ```text
-Sources/MiniFanBar/main.swift   status item, SSH poller, SwiftUI popover
+docs/screenshots/               README images
+Sources/AkiMacCheck/main.swift  status item, SSH poller, SwiftUI popover
 Info.plist                      agent app bundle metadata (LSUIElement)
 Scripts/build-app.sh            release build, bundle, ad-hoc sign → ~/Applications
 ```

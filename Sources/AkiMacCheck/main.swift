@@ -565,7 +565,7 @@ struct SettingsView: View {
 // MARK: - App
 
 @main
-struct MiniFanBarApp: App {
+struct AkiMacCheckApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @ObservedObject private var poller = Poller.shared
 
@@ -616,7 +616,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         do {
             try SMAppService.mainApp.register()
         } catch {
-            NSLog("MiniFanBar: login item registration failed: %@", error.localizedDescription)
+            NSLog("AkiMacCheck: login item registration failed: %@", error.localizedDescription)
         }
     }
 }

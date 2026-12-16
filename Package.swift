@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "MiniFanBar",
+    name: "AkiMacCheck",
     platforms: [.macOS(.v26)],
     targets: [
-        .executableTarget(name: "MiniFanBar", path: "Sources/MiniFanBar")
+        .executableTarget(name: "AkiMacCheck", path: "Sources/AkiMacCheck")
     ],
     swiftLanguageModes: [.v5]
 )
