@@ -10,6 +10,7 @@ enum Health {
 
 struct FanStatus {
     var online = false
+    var hostname: String = ""
     var pkgC: Int?
     var outRPM: Int?
     var inRPM: Int?
@@ -17,6 +18,13 @@ struct FanStatus {
     var svc: String = ""
     var warnings: [String] = []
     var updated: Date?
+
+    var displayName: String {
+        let host = hostname.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !host.isEmpty { return host }
+        let alias = Settings.shared.sshHost.trimmingCharacters(in: .whitespacesAndNewlines)
+        return alias.isEmpty ? "Host" : alias
+    }
 
     var health: Health {
         guard online, let pkg = pkgC else { return .offline }
@@ -61,7 +69,7 @@ final class Poller: ObservableObject {
     private let activeInterval: TimeInterval = 0.5
 
     private let remoteCmd = #"""
-    SMC=/sys/devices/platform/applesmc.768; ACK=/var/lib/fanhealth/acked-at; if [ -f "$ACK" ]; then SINCE="@$(cat $ACK)"; else SINCE="-2 hours"; fi; printf "pkg=%s\nout=%s\nin=%s\nman=%s\nsvc=%s\n" "$(( $(cat /sys/class/hwmon/hwmon1/temp1_input) / 1000 ))" "$(cat $SMC/fan1_output)" "$(cat $SMC/fan1_input)" "$(cat $SMC/fan1_manual)" "$(systemctl is-active fanctl)"; sudo -n journalctl -t fanhealth -t fanctl-pkg.sh --since "$SINCE" --no-pager -o cat 2>/dev/null | grep -iE "MISMATCH|HOT|not-active|STALL" | tail -3 | sed 's/^/WARN|/'
+    SMC=/sys/devices/platform/applesmc.768; ACK=/var/lib/fanhealth/acked-at; if [ -f "$ACK" ]; then SINCE="@$(cat $ACK)"; else SINCE="-2 hours"; fi; HOST=$(hostname -s 2>/dev/null || hostname); printf "host=%s\npkg=%s\nout=%s\nin=%s\nman=%s\nsvc=%s\n" "$HOST" "$(( $(cat /sys/class/hwmon/hwmon1/temp1_input) / 1000 ))" "$(cat $SMC/fan1_output)" "$(cat $SMC/fan1_input)" "$(cat $SMC/fan1_manual)" "$(systemctl is-active fanctl)"; sudo -n journalctl -t fanhealth -t fanctl-pkg.sh --since "$SINCE" --no-pager -o cat 2>/dev/null | grep -iE "MISMATCH|HOT|not-active|STALL" | tail -3 | sed 's/^/WARN|/'
     """#
 
     func start() {
@@ -69,7 +77,6 @@ final class Poller: ObservableObject {
         scheduleTimer(interval: idleInterval)
     }
 
-    /// Faster polls while the popover is visible; restore idle cadence when closed.
     func setPopoverOpen(_ open: Bool) {
         guard popoverOpen != open else { return }
         popoverOpen = open
@@ -87,6 +94,29 @@ final class Poller: ObservableObject {
     func shutdown() {
         let cmd = "sudo shutdown -h now"
         runSSHCommand(cmd) { _ in }
+    }
+
+    func openSSHSession() {
+        let host = Settings.shared.sshHost.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !host.isEmpty else { return }
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".-_@"))
+        guard host.unicodeScalars.allSatisfy({ allowed.contains($0) }) else { return }
+
+        let script = """
+            tell application "Terminal"
+                set wasRunning to running
+                activate
+                if wasRunning then
+                    do script "ssh \(host)"
+                else
+                    do script "ssh \(host)" in window 1
+                end if
+            end tell
+            """
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        p.arguments = ["-e", script]
+        try? p.run()
     }
 
     func refresh() {
@@ -171,6 +201,7 @@ final class Poller: ObservableObject {
             let key = String(line[..<eq])
             let val = String(line[line.index(after: eq)...]).trimmingCharacters(in: .whitespaces)
             switch key {
+            case "host": st.hostname = val
             case "pkg": st.pkgC = Int(val)
             case "out": st.outRPM = Int(val)
             case "in": st.inRPM = Int(val)
@@ -233,11 +264,11 @@ struct PopoverView: View {
         .sheet(isPresented: $model.showSettings) {
             SettingsView()
         }
-        .alert("Shut Down Mac Mini?", isPresented: $model.showShutdownConfirm) {
+        .alert("Shut Down \(st.displayName)?", isPresented: $model.showShutdownConfirm) {
             Button("Cancel", role: .cancel) {}
             Button("Shut Down", role: .destructive) { poller.shutdown() }
         } message: {
-            Text("The Mac Mini will power off immediately. It can’t be turned back on remotely.")
+            Text("\(st.displayName) will power off immediately. It can’t be turned back on remotely.")
         }
     }
 
@@ -253,8 +284,9 @@ struct PopoverView: View {
                 .frame(width: 28, height: 28)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text("Mac Mini")
+                Text(st.displayName)
                     .font(.headline)
+                    .lineLimit(1)
                 Text(statusSubtitle(for: health))
                     .font(.subheadline)
                     .foregroundStyle(health == .warn ? Color.orange : Color.secondary)
@@ -309,7 +341,7 @@ struct PopoverView: View {
                 .font(.system(size: 34, weight: .regular))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(.secondary)
-            Text("Mac Mini Unavailable")
+            Text("\(poller.status.displayName) Unavailable")
                 .font(.headline)
             Text("Make sure it’s powered on and reachable over the network.")
                 .font(.subheadline)
@@ -349,7 +381,7 @@ struct PopoverView: View {
         .glassEffect(.regular.tint(.orange), in: .rect(cornerRadius: 16))
     }
 
-    // MARK: Footer — same Liquid Glass language as the metric tiles
+    // MARK: Footer
 
     private func footer(_ st: FanStatus) -> some View {
         VStack(spacing: 8) {
@@ -361,14 +393,25 @@ struct PopoverView: View {
                     .padding(.horizontal, 2)
             }
 
-            Button {
-                model.showSettings = true
-            } label: {
-                Label("Host Settings", systemImage: "gearshape")
-                    .frame(maxWidth: .infinity)
+            HStack(spacing: 8) {
+                Button {
+                    model.showSettings = true
+                } label: {
+                    Label("Host Settings", systemImage: "gearshape")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glass)
+                .controlSize(.large)
+
+                Button {
+                    poller.openSSHSession()
+                } label: {
+                    Label("SSH", systemImage: "terminal")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glass)
+                .controlSize(.large)
             }
-            .buttonStyle(.glass)
-            .controlSize(.large)
 
             HStack(spacing: 8) {
                 Button(role: .destructive) {
@@ -544,7 +587,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Connection")
                 } footer: {
-                    Text("SSH hostname or config alias used to reach the Mac Mini.")
+                    Text("SSH hostname or config alias used to reach the machine.")
                 }
             }
             .formStyle(.grouped)
