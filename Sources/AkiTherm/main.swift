@@ -48,6 +48,14 @@ final class Settings: ObservableObject {
     }
 
     private init() {
+        if UserDefaults.standard.object(forKey: "sshHost") == nil {
+            for old in ["local.akimaccheck", "local.minifanbar"] {
+                if let host = UserDefaults(suiteName: old)?.string(forKey: "sshHost"), !host.isEmpty {
+                    UserDefaults.standard.set(host, forKey: "sshHost")
+                    break
+                }
+            }
+        }
         self.sshHost = UserDefaults.standard.string(forKey: "sshHost") ?? "macmini"
     }
 }
@@ -608,7 +616,7 @@ struct SettingsView: View {
 // MARK: - App
 
 @main
-struct AkiMacCheckApp: App {
+struct AkiThermApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @ObservedObject private var poller = Poller.shared
 
@@ -659,7 +667,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         do {
             try SMAppService.mainApp.register()
         } catch {
-            NSLog("AkiMacCheck: login item registration failed: %@", error.localizedDescription)
+            NSLog("AkiTherm: login item registration failed: %@", error.localizedDescription)
         }
     }
 }

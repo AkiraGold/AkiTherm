@@ -1,4 +1,4 @@
-# AkiMacCheck
+# AkiTherm
 
 Native macOS menu-bar app for remote fan health over SSH. Lives next to Now Playing: fan icon + package temperature — orange when something needs attention, grey when the host is unreachable.
 
@@ -26,7 +26,7 @@ Click for a popover with the remote hostname, actual/commanded RPM, package temp
 
 ## Setup
 
-### Client (where AkiMacCheck runs)
+### Client (where AkiTherm runs)
 
 Needs Swift 5.9+ (Command Line Tools are enough; Xcode optional) and SSH key auth to the host.
 
@@ -40,7 +40,7 @@ Host macmini
 
 ```bash
 Scripts/build-app.sh
-open ~/Applications/AkiMacCheck.app
+open ~/Applications/AkiTherm.app
 ```
 
 ### Remote (what must already be there)
@@ -60,14 +60,14 @@ Nothing from this repo is installed on the host. It expects:
 
 ```bash
 Scripts/build-app.sh
-open ~/Applications/AkiMacCheck.app
+open ~/Applications/AkiTherm.app
 ```
 
 ## Layout
 
 ```text
 docs/screenshots/               README images
-Sources/AkiMacCheck/main.swift  status item, SSH poller, SwiftUI popover
+Sources/AkiTherm/main.swift     status item, SSH poller, SwiftUI popover
 Info.plist                      agent app bundle metadata (LSUIElement)
 Scripts/build-app.sh            release build, bundle, ad-hoc sign → ~/Applications
 ```

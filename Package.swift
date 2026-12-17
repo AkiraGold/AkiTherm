@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "AkiMacCheck",
+    name: "AkiTherm",
     platforms: [.macOS(.v26)],
     targets: [
-        .executableTarget(name: "AkiMacCheck", path: "Sources/AkiMacCheck")
+        .executableTarget(name: "AkiTherm", path: "Sources/AkiTherm")
     ],
     swiftLanguageModes: [.v5]
 )
